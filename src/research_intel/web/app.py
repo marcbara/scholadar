@@ -5,7 +5,6 @@ import threading
 from importlib.resources import files
 from typing import Any
 
-import yaml
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -23,7 +22,15 @@ from research_intel.radar.feedback import (
 )
 from research_intel.radar.profiles import ResearchProfileDefinition, current_profile_version, load_profile
 from research_intel.runtime import execute_profile_run, finish_run, load_runtime, start_run
-from research_intel.workspace import WorkspacePaths, update_env_file
+from research_intel.web.profile_wizard import form_payload, reference_text, save_profile
+from research_intel.web.readiness import Readiness, inspect_readiness
+from research_intel.web.setup_service import (
+    SetupInput,
+    apply_setup,
+    read_public_config,
+    secret_presence,
+)
+from research_intel.workspace import WorkspacePaths
 
 _resources = files("research_intel.resources").joinpath("web")
 _templates = Jinja2Templates(directory=str(_resources.joinpath("templates")))
@@ -44,22 +51,51 @@ def _profile_files(workspace: WorkspacePaths) -> list[ResearchProfileDefinition]
     return definitions
 
 
-def _split_lines(value: str) -> list[str]:
-    return [line.strip() for line in value.splitlines() if line.strip()]
-
-
-def _form_text(form: Any, key: str) -> str:
-    value = form.get(key)
+def _form_text(form: Any, key: str, default: str = "") -> str:
+    value = form.get(key, default)
     if not isinstance(value, str):
         raise ValueError(f"missing text field: {key}")
     return value
 
 
-def _runtime_error(request: Request, workspace: WorkspacePaths, error: Exception) -> HTMLResponse:
+def _optional_float(form: Any, key: str) -> float | None:
+    value = _form_text(form, key).strip()
+    return float(value) if value else None
+
+
+def _setup_input(form: Any, *, settings: bool = False) -> SetupInput:
+    return SetupInput(
+        database_mode="existing" if settings else _form_text(form, "database_mode", "local"),
+        database_url=_form_text(form, "database_url"),
+        anthropic_api_key=_form_text(form, "anthropic_api_key"),
+        mailto=_form_text(form, "mailto"),
+        timezone=_form_text(form, "timezone", "Europe/Madrid"),
+        daily_budget=float(_form_text(form, "daily_budget", "5")),
+        monthly_budget=float(_form_text(form, "monthly_budget", "100")),
+        frontier_calls=int(_form_text(form, "frontier_calls", "10")),
+        openalex_enabled=form.get("openalex_enabled") == "on",
+        arxiv_enabled=form.get("arxiv_enabled") == "on",
+        cheap_model=_form_text(form, "cheap_model").strip() or None,
+        strong_model=_form_text(form, "strong_model").strip() or None,
+        cheap_input_price=_optional_float(form, "cheap_input_price"),
+        cheap_output_price=_optional_float(form, "cheap_output_price"),
+        strong_input_price=_optional_float(form, "strong_input_price"),
+        strong_output_price=_optional_float(form, "strong_output_price"),
+    )
+
+
+def _runtime_error(
+    request: Request, workspace: WorkspacePaths, error: Exception, readiness: Readiness | None = None
+) -> HTMLResponse:
     return _templates.TemplateResponse(
         request,
         "error.html",
-        {"workspace": workspace, "title": "Setup required", "error": str(error)},
+        {
+            "workspace": workspace,
+            "title": "Scholadar needs attention",
+            "error": str(error),
+            "configured": bool(readiness and readiness.ready),
+        },
         status_code=503,
     )
 
@@ -68,151 +104,24 @@ def create_app(workspace: WorkspacePaths, *, demo: bool = False) -> FastAPI:
     app = FastAPI(title="Scholadar", docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=str(_resources.joinpath("static"))), name="static")
 
-    @app.get("/", response_class=HTMLResponse)
-    def dashboard(request: Request) -> HTMLResponse:
-        if demo:
-            return _templates.TemplateResponse(
-                request,
-                "demo.html",
-                {"title": "Research radar", "demo": True, "workspace": workspace},
-            )
-        definitions = _profile_files(workspace)
-        try:
-            context = load_runtime(workspace)
-            with context.session_factory() as session:
-                runs = list(session.execute(select(Run).order_by(Run.id.desc()).limit(12)).scalars())
-        except Exception as exc:  # noqa: BLE001
-            return _runtime_error(request, workspace, exc)
+    def render(
+        request: Request,
+        template: str,
+        values: dict[str, Any],
+        *,
+        status_code: int = 200,
+        configured: bool | None = None,
+    ) -> HTMLResponse:
+        if configured is None:
+            configured = inspect_readiness(workspace, check_database=False).ready
         return _templates.TemplateResponse(
             request,
-            "dashboard.html",
-            {
-                "title": "Research radar",
-                "workspace": workspace,
-                "profiles": definitions,
-                "runs": runs,
-                "active_profiles": _active_profiles.copy(),
-            },
+            template,
+            {"workspace": workspace, "configured": configured, "demo": demo, **values},
+            status_code=status_code,
         )
 
-    @app.get("/setup", response_class=HTMLResponse)
-    def setup(request: Request, saved: bool = False) -> HTMLResponse:
-        raw: dict[str, Any] = {}
-        error = None
-        if workspace.config_file.is_file():
-            try:
-                raw = yaml.safe_load(workspace.config_file.read_text(encoding="utf-8")) or {}
-            except Exception as exc:  # noqa: BLE001
-                error = str(exc)
-        return _templates.TemplateResponse(
-            request,
-            "setup.html",
-            {"title": "Setup", "workspace": workspace, "config": raw, "error": error, "saved": saved},
-        )
-
-    @app.post("/setup")
-    async def save_setup(request: Request) -> Response:
-        form = await request.form()
-        raw: dict[str, Any] = {}
-        try:
-            cheap_model = _form_text(form, "cheap_model").strip()
-            strong_model = _form_text(form, "strong_model").strip()
-            raw = yaml.safe_load(workspace.config_file.read_text(encoding="utf-8")) or {}
-            raw.setdefault("system", {})["timezone"] = _form_text(form, "timezone").strip()
-            raw.setdefault("sources", {}).setdefault("openalex", {}).update(
-                {
-                    "enabled": form.get("openalex_enabled") == "on",
-                    "mailto": _form_text(form, "mailto").strip(),
-                }
-            )
-            raw["sources"].setdefault("arxiv", {})["enabled"] = form.get("arxiv_enabled") == "on"
-            raw.setdefault("models", {})["cheap"] = {
-                "provider": "anthropic",
-                "model": cheap_model,
-                "kind": "paid",
-            }
-            raw["models"]["strong"] = {
-                "provider": "anthropic",
-                "model": strong_model,
-                "kind": "paid",
-            }
-            raw.setdefault("pricing", {})["anthropic"] = {
-                cheap_model: {
-                    "input": float(_form_text(form, "cheap_input_price")),
-                    "output": float(_form_text(form, "cheap_output_price")),
-                },
-                strong_model: {
-                    "input": float(_form_text(form, "strong_input_price")),
-                    "output": float(_form_text(form, "strong_output_price")),
-                },
-            }
-            raw.setdefault("limits", {}).update(
-                {
-                    "max_daily_llm_cost_eur": float(_form_text(form, "daily_budget")),
-                    "max_monthly_llm_cost_eur": float(_form_text(form, "monthly_budget")),
-                    "max_frontier_calls_per_day": int(_form_text(form, "frontier_calls")),
-                }
-            )
-            from research_intel.config import Settings
-
-            Settings.model_validate(raw)
-        except Exception as exc:  # noqa: BLE001
-            return _templates.TemplateResponse(
-                request,
-                "setup.html",
-                {"title": "Setup", "workspace": workspace, "config": raw, "error": str(exc), "saved": False},
-                status_code=422,
-            )
-        temp = workspace.config_file.with_suffix(".yaml.tmp")
-        temp.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
-        temp.replace(workspace.config_file)
-        secret_updates = {
-            key: value
-            for key, value in {
-                "DATABASE_URL": str(form.get("database_url", "")).strip(),
-                "ANTHROPIC_API_KEY": str(form.get("anthropic_api_key", "")).strip(),
-            }.items()
-            if value
-        }
-        if secret_updates:
-            update_env_file(workspace.env_file, secret_updates)
-        return RedirectResponse("/setup?saved=true", status_code=303)
-
-    @app.get("/profiles/{slug}", response_class=HTMLResponse)
-    def profile_detail(request: Request, slug: str, run_id: int | None = None) -> HTMLResponse:
-        try:
-            context = load_runtime(workspace)
-            with context.session_factory() as session:
-                profile, version = current_profile_version(session, slug)
-                papers = pending_papers(session, profile, version)
-                ideas = pending_ideas(session, profile, version)
-                runs = [
-                    row
-                    for row in session.execute(select(Run).order_by(Run.id.desc()).limit(100)).scalars()
-                    if (row.stats or {}).get("profile_slug") == slug
-                ][:10]
-        except Exception as exc:  # noqa: BLE001
-            return _runtime_error(request, workspace, exc)
-        return _templates.TemplateResponse(
-            request,
-            "profile.html",
-            {
-                "title": profile.name,
-                "workspace": workspace,
-                "profile": profile,
-                "version": version,
-                "papers": papers,
-                "ideas": ideas,
-                "runs": runs,
-                "run_id": run_id,
-                "is_running": slug in _active_profiles,
-                "paper_statuses": [item.value for item in PaperFeedbackStatus],
-                "idea_statuses": [item.value for item in IdeaFeedbackStatus],
-            },
-        )
-
-    @app.post("/profiles/{slug}/run")
-    def launch_run(slug: str) -> RedirectResponse:
+    def launch_background_run(slug: str) -> int:
         profile_path = workspace.profile_path(slug)
         if not profile_path.is_file():
             raise HTTPException(404, "profile file not found")
@@ -241,6 +150,153 @@ def create_app(workspace: WorkspacePaths, *, demo: bool = False) -> FastAPI:
                     _active_profiles.discard(slug)
 
         threading.Thread(target=worker, name=f"radar-{slug}-{run_id}", daemon=True).start()
+        return run_id
+
+    @app.get("/", response_class=HTMLResponse)
+    def dashboard(request: Request) -> Response:
+        if demo:
+            return render(request, "demo.html", {"title": "Research radar"}, configured=False)
+        readiness = inspect_readiness(workspace)
+        if not readiness.ready:
+            return RedirectResponse("/onboarding", status_code=307)
+        definitions = _profile_files(workspace)
+        try:
+            context = load_runtime(workspace)
+            with context.session_factory() as session:
+                runs = list(session.execute(select(Run).order_by(Run.id.desc()).limit(12)).scalars())
+        except Exception as exc:  # noqa: BLE001
+            return _runtime_error(request, workspace, exc, readiness)
+        return render(
+            request,
+            "dashboard.html",
+            {
+                "title": "Research radar",
+                "profiles": definitions,
+                "runs": runs,
+                "active_profiles": _active_profiles.copy(),
+            },
+            configured=True,
+        )
+
+    @app.get("/onboarding", response_class=HTMLResponse)
+    def onboarding(request: Request) -> Response:
+        readiness = inspect_readiness(workspace)
+        if readiness.ready:
+            return RedirectResponse("/", status_code=307)
+        return render(
+            request,
+            "onboarding.html",
+            {
+                "title": "Welcome",
+                "config": read_public_config(workspace),
+                "readiness": readiness,
+                "error": None,
+            },
+            configured=False,
+        )
+
+    @app.post("/onboarding", response_class=HTMLResponse)
+    async def save_onboarding(request: Request) -> Response:
+        form = await request.form()
+        try:
+            apply_setup(workspace, _setup_input(form))
+        except Exception as exc:  # noqa: BLE001 - rendered without submitted secrets
+            return render(
+                request,
+                "onboarding.html",
+                {
+                    "title": "Welcome",
+                    "config": read_public_config(workspace),
+                    "readiness": inspect_readiness(workspace),
+                    "error": str(exc),
+                },
+                status_code=422,
+                configured=False,
+            )
+        return RedirectResponse("/profile/new?welcome=true", status_code=303)
+
+    @app.get("/setup")
+    def legacy_setup() -> RedirectResponse:
+        target = "/settings" if inspect_readiness(workspace).ready else "/onboarding"
+        return RedirectResponse(target, status_code=307)
+
+    @app.get("/settings", response_class=HTMLResponse)
+    def settings(request: Request, saved: bool = False) -> HTMLResponse:
+        readiness = inspect_readiness(workspace)
+        return render(
+            request,
+            "settings.html",
+            {
+                "title": "Settings",
+                "config": read_public_config(workspace),
+                "secrets": secret_presence(workspace),
+                "readiness": readiness,
+                "error": None,
+                "saved": saved,
+            },
+            configured=readiness.ready,
+        )
+
+    @app.post("/setup")
+    @app.post("/settings")
+    async def save_settings(request: Request) -> Response:
+        form = await request.form()
+        try:
+            apply_setup(workspace, _setup_input(form, settings=True))
+        except Exception as exc:  # noqa: BLE001 - rendered without submitted secrets
+            readiness = inspect_readiness(workspace)
+            return render(
+                request,
+                "settings.html",
+                {
+                    "title": "Settings",
+                    "config": read_public_config(workspace),
+                    "secrets": secret_presence(workspace),
+                    "readiness": readiness,
+                    "error": str(exc),
+                    "saved": False,
+                },
+                status_code=422,
+                configured=readiness.ready,
+            )
+        return RedirectResponse("/settings?saved=true", status_code=303)
+
+    @app.get("/profiles/{slug}", response_class=HTMLResponse)
+    def profile_detail(request: Request, slug: str, run_id: int | None = None) -> HTMLResponse:
+        try:
+            context = load_runtime(workspace)
+            with context.session_factory() as session:
+                profile, version = current_profile_version(session, slug)
+                papers = pending_papers(session, profile, version)
+                ideas = pending_ideas(session, profile, version)
+                runs = [
+                    row
+                    for row in session.execute(select(Run).order_by(Run.id.desc()).limit(100)).scalars()
+                    if (row.stats or {}).get("profile_slug") == slug
+                ][:10]
+        except Exception as exc:  # noqa: BLE001
+            return _runtime_error(request, workspace, exc)
+        return render(
+            request,
+            "profile.html",
+            {
+                "title": profile.name,
+                "profile": profile,
+                "version": version,
+                "papers": papers,
+                "ideas": ideas,
+                "runs": runs,
+                "run_id": run_id,
+                "is_running": slug in _active_profiles,
+                "paper_statuses": [item.value for item in PaperFeedbackStatus],
+                "idea_statuses": [item.value for item in IdeaFeedbackStatus],
+            },
+            configured=True,
+        )
+
+    @app.post("/profiles/{slug}/run")
+    def launch_run(slug: str) -> RedirectResponse:
+        run_id = launch_background_run(slug)
         return RedirectResponse(f"/profiles/{slug}?run_id={run_id}", status_code=303)
 
     @app.get("/api/runs/{run_id}")
@@ -289,11 +345,21 @@ def create_app(workspace: WorkspacePaths, *, demo: bool = False) -> FastAPI:
         return RedirectResponse(f"/profiles/{slug}", status_code=303)
 
     @app.get("/profile/new", response_class=HTMLResponse)
-    def new_profile(request: Request) -> HTMLResponse:
-        return _templates.TemplateResponse(
+    def new_profile(request: Request, welcome: bool = False) -> Response:
+        if not demo and not inspect_readiness(workspace).ready:
+            return RedirectResponse("/onboarding", status_code=307)
+        return render(
             request,
             "profile_form.html",
-            {"title": "New research line", "workspace": workspace, "definition": None, "error": None},
+            {
+                "title": "Create your research line",
+                "definition": None,
+                "reference_papers": "",
+                "existing_slug": None,
+                "error": None,
+                "welcome": welcome,
+            },
+            configured=not demo,
         )
 
     @app.get("/profiles/{slug}/edit", response_class=HTMLResponse)
@@ -301,81 +367,66 @@ def create_app(workspace: WorkspacePaths, *, demo: bool = False) -> FastAPI:
         path = workspace.profile_path(slug)
         if not path.is_file():
             raise HTTPException(404, "profile file not found")
-        return _templates.TemplateResponse(
+        definition = load_profile(path)
+        return render(
             request,
             "profile_form.html",
             {
                 "title": "Edit research line",
-                "workspace": workspace,
-                "definition": load_profile(path),
+                "definition": definition,
+                "reference_papers": reference_text(workspace, definition),
+                "existing_slug": slug,
                 "error": None,
+                "welcome": False,
             },
+            configured=True,
         )
 
     @app.post("/profile/save", response_class=HTMLResponse)
-    async def save_profile(request: Request) -> Response:
+    async def save_profile_route(request: Request) -> Response:
         form = await request.form()
-        slug = str(form.get("slug", "")).strip()
-        existing_path = workspace.profile_path(slug)
-        existing: dict[str, Any] = {}
-        if existing_path.is_file():
-            existing = load_profile(existing_path).model_dump(mode="json")
-        list_fields = (
-            "research_questions",
-            "problem_classes",
-            "methods",
-            "domains",
-            "adjacent_domains",
-            "current_hypotheses",
-            "desired_capabilities",
-            "keywords",
-            "exclusions",
-            "practical_constraints",
-        )
-        payload = {
-            **existing,
-            "slug": slug,
-            "name": str(form.get("name", "")),
-            "description": str(form.get("description", "")),
-            "reference_manifest": str(form.get("reference_manifest", "")).strip() or None,
-            "anchors": existing.get("anchors", []),
-        }
-        payload.update({field: _split_lines(str(form.get(field, ""))) for field in list_fields})
+        existing_slug = _form_text(form, "existing_slug").strip() or None
         try:
-            definition = ResearchProfileDefinition.model_validate(payload)
-        except Exception as exc:  # noqa: BLE001
-            return _templates.TemplateResponse(
+            definition, references = form_payload(
+                form, workspace=workspace, existing_slug=existing_slug
+            )
+            save_profile(workspace, definition, references)
+        except Exception as exc:  # noqa: BLE001 - validation is returned in context
+            payload = {key: str(value) for key, value in form.items() if isinstance(value, str)}
+            return render(
                 request,
                 "profile_form.html",
-                {"title": "Research line", "workspace": workspace, "definition": payload, "error": str(exc)},
+                {
+                    "title": "Research line",
+                    "definition": payload,
+                    "reference_papers": _form_text(form, "reference_papers"),
+                    "existing_slug": existing_slug,
+                    "error": str(exc),
+                    "welcome": False,
+                },
                 status_code=422,
+                configured=True,
             )
-        output = workspace.profile_path(definition.slug)
-        temp = output.with_suffix(".yaml.tmp")
-        temp.write_text(
-            yaml.safe_dump(definition.model_dump(mode="json", exclude_none=True), sort_keys=False),
-            encoding="utf-8",
-        )
-        temp.replace(output)
+        if form.get("action") == "run":
+            run_id = launch_background_run(definition.slug)
+            return RedirectResponse(f"/profiles/{definition.slug}?run_id={run_id}", status_code=303)
         return RedirectResponse(f"/profiles/{definition.slug}", status_code=303)
 
     @app.get("/history", response_class=HTMLResponse)
-    def history(request: Request) -> HTMLResponse:
+    def history(request: Request) -> Response:
+        if not demo and not inspect_readiness(workspace).ready:
+            return RedirectResponse("/onboarding", status_code=307)
         try:
             context = load_runtime(workspace)
             with context.session_factory() as session:
                 runs = list(session.execute(select(Run).order_by(Run.id.desc()).limit(100)).scalars())
         except Exception as exc:  # noqa: BLE001
             return _runtime_error(request, workspace, exc)
-        return _templates.TemplateResponse(
-            request, "history.html", {"title": "Run history", "workspace": workspace, "runs": runs}
-        )
+        return render(request, "history.html", {"title": "Run history", "runs": runs}, configured=True)
 
     @app.get("/about", response_class=HTMLResponse)
     def about(request: Request) -> HTMLResponse:
-        return _templates.TemplateResponse(
-            request, "about.html", {"title": "About and license", "workspace": workspace}
-        )
+        return render(request, "about.html", {"title": "About and license"})
 
     @app.get("/reports/{run_id}", response_class=HTMLResponse)
     def report(request: Request, run_id: int) -> HTMLResponse:
@@ -393,14 +444,14 @@ def create_app(workspace: WorkspacePaths, *, demo: bool = False) -> FastAPI:
             raise HTTPException(400, "unsafe report path") from exc
         if not report_path.is_file():
             raise HTTPException(404, "report file not found")
-        return _templates.TemplateResponse(
+        return render(
             request,
             "report.html",
             {
                 "title": f"Run {run_id} report",
-                "workspace": workspace,
                 "report_html": _markdown.render(report_path.read_text(encoding="utf-8")),
             },
+            configured=True,
         )
 
     return app

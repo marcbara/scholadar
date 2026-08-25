@@ -33,11 +33,12 @@ cd scholadar
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e .
-
-scholadar init "$HOME\Scholadar"
+scholadar serve
 ```
 
-The workspace is deliberately outside the source checkout. It contains private configuration and research material:
+The browser opens a first-run assistant. It lets you choose a local Docker or existing PostgreSQL database, save an Anthropic key and OpenAlex email, set a daily budget, validate and migrate without a paid call, and create the first research line from guided examples.
+
+No terminal setup or YAML editing is required. On first launch Scholadar creates a private workspace at `~/.scholadar`, deliberately outside the source checkout:
 
 ```text
 Scholadar/
@@ -51,33 +52,7 @@ Scholadar/
 └── data/fulltext/
 ```
 
-Choose one database option:
-
-```powershell
-# Local PostgreSQL/pgvector
-cd "$HOME\Scholadar"
-docker compose up -d
-
-# Or put an existing PostgreSQL URL in .env
-DATABASE_URL=postgresql+psycopg://...
-```
-
-Start the interface and open **Setup**. Enter the database URL, Anthropic key, OpenAlex contact email, model IDs/current prices, and spending limits. Secret fields are write-only: existing values are never returned to the browser. Advanced users may edit `.env` and `config/config.yaml` directly.
-
-Then initialize and check the database:
-
-```powershell
-scholadar --workspace "$HOME\Scholadar" init-db
-scholadar --workspace "$HOME\Scholadar" doctor
-```
-
-Open the interface:
-
-```powershell
-scholadar --workspace "$HOME\Scholadar" serve
-```
-
-After setup, Windows users can also double-click `start-scholadar.cmd` in the workspace.
+Later launches go straight to the radar and show **Settings**, not the first-run assistant. Secret fields remain write-only. Windows users can also double-click `start-scholadar.cmd` in the workspace. Advanced users may still run `scholadar init`, `init-db`, and `doctor`, or edit `.env` and `config/config.yaml` directly.
 
 It opens at `http://127.0.0.1:8765`. The server is intentionally local-only and has no authentication. Do not expose it through a public proxy or port forward.
 
@@ -93,7 +68,7 @@ Demo mode is read-only and requires no database, network, API key, or paid model
 
 The browser is the normal interface:
 
-1. Create or edit a research line.
+1. Create or edit a research line with the guided form.
 2. Press **Run radar**.
 3. Read the delta: only new or materially changed relevant papers appear.
 4. Mark papers useful, worth reading, seen, or irrelevant.

@@ -1,18 +1,41 @@
 {% extends "base.html" %}
-{% macro lines(field) -%}{% if definition %}{% set value = definition[field] if definition is mapping else definition|attr(field) %}{{ value|join('\n') }}{% endif %}{%- endmacro %}
+{% macro field_value(field) -%}{% if definition %}{% set value = definition[field] if definition is mapping else definition|attr(field) %}{% if value is string %}{{ value }}{% elif value %}{{ value|join('\n') }}{% endif %}{% endif %}{%- endmacro %}
+{% macro text_value(field) -%}{% if definition %}{{ definition[field] if definition is mapping else definition|attr(field) }}{% endif %}{%- endmacro %}
 {% block content %}
-<section class="narrow reveal"><p class="eyebrow">Versioned research profile</p><h1>{{ title }}</h1><p class="lede">Describe the line in your own language. One item per line in the list fields.</p>{% if error %}<div class="error-box">{{ error }}</div>{% endif %}
-<form class="editor" method="post" action="/profile/save">
-  <div class="form-pair"><label>Slug<input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="{{ definition.slug if definition else '' }}" {% if definition %}readonly{% endif %}></label><label>Name<input name="name" required value="{{ definition.name if definition else '' }}"></label></div>
-  <label>Description<textarea name="description" required rows="3">{{ definition.description if definition else '' }}</textarea></label>
-  <label>Research questions<textarea name="research_questions" rows="5">{{ lines('research_questions') }}</textarea></label>
-  <div class="form-pair"><label>Domains<textarea name="domains" rows="4">{{ lines('domains') }}</textarea></label><label>Adjacent domains<textarea name="adjacent_domains" rows="4">{{ lines('adjacent_domains') }}</textarea></label></div>
-  <div class="form-pair"><label>Problem classes<textarea name="problem_classes" rows="5">{{ lines('problem_classes') }}</textarea></label><label>Methods<textarea name="methods" rows="5">{{ lines('methods') }}</textarea></label></div>
-  <label>Discovery keywords<textarea name="keywords" rows="5">{{ lines('keywords') }}</textarea></label>
-  <label>Current hypotheses<textarea name="current_hypotheses" rows="4">{{ lines('current_hypotheses') }}</textarea></label>
-  <label>Desired capabilities<textarea name="desired_capabilities" rows="4">{{ lines('desired_capabilities') }}</textarea></label>
-  <div class="form-pair"><label>Exclusions<textarea name="exclusions" rows="4">{{ lines('exclusions') }}</textarea></label><label>Practical constraints<textarea name="practical_constraints" rows="4">{{ lines('practical_constraints') }}</textarea></label></div>
-  <label>Optional reference manifest<input name="reference_manifest" placeholder="manifests/known-papers.yaml" value="{{ definition.reference_manifest if definition and definition.reference_manifest else '' }}"><small>Papers you already know: context for the radar, never reported as discoveries.</small></label>
-  <div class="form-actions"><button class="button">Save research line</button><a class="button secondary" href="/">Cancel</a></div>
-</form></section>
+<section class="profile-wizard-shell reveal">
+  <div class="wizard-heading"><p class="eyebrow">{{ 'Your first radar' if welcome else 'Versioned research profile' }}</p><h1>{{ title }}</h1><p class="lede">Tell Scholadar what matters in your work. Plain language is enough; examples are built in.</p></div>
+  {% if error %}<div class="error-box">{{ error }}</div>{% endif %}
+  <form class="profile-wizard" method="post" action="/profile/save" data-wizard>
+    <input type="hidden" name="existing_slug" value="{{ existing_slug or '' }}">
+    <div class="profile-stepper" aria-label="Research line progress"><button type="button" class="active" data-step-tab="1"><span>1</span> Direction</button><button type="button" data-step-tab="2"><span>2</span> Vocabulary</button><button type="button" data-step-tab="3"><span>3</span> Context</button><button type="button" data-step-tab="4"><span>4</span> Finish</button></div>
+    <section class="wizard-step active" data-step="1">
+      <p class="step-kicker">The scientific direction</p><h2>What are you trying to understand or build?</h2>
+      <div class="form-pair"><label>Research line name<input name="name" required data-profile-name value="{{ text_value('name') }}" placeholder="e.g. Learning-enhanced vehicle routing"><small>Your URL identifier is created automatically.</small></label><label>Short description<textarea name="description" required rows="4" placeholder="e.g. Decision support methods that combine machine learning with optimization for dynamic routing.">{{ text_value('description') }}</textarea></label></div>
+      <label>Research questions<textarea name="research_questions" rows="6" placeholder="Can learned policies improve routing decisions under uncertain demand?&#10;When should exact optimization override a learned heuristic?">{{ field_value('research_questions') }}</textarea><small>Write concrete questions, one per line. These matter more than fashionable keywords.</small></label>
+      <div class="example-callout"><strong>Not sure what good looks like?</strong><button type="button" class="quiet-link" data-example-profile>Load a generic operations-research example</button></div>
+      <div class="wizard-actions"><a class="button secondary" href="/">Cancel</a><button type="button" class="button" data-next>Continue →</button></div>
+    </section>
+    <section class="wizard-step" data-step="2">
+      <p class="step-kicker">Discovery vocabulary</p><h2>How would authors describe relevant work?</h2>
+      <div class="form-pair"><label>Core domains<textarea name="domains" rows="5" placeholder="combinatorial optimization&#10;transportation systems">{{ field_value('domains') }}</textarea><small>The main scientific areas.</small></label><label>Problem classes<textarea name="problem_classes" rows="5" placeholder="vehicle routing problem&#10;dynamic resource allocation">{{ field_value('problem_classes') }}</textarea><small>Named problems or decision settings.</small></label></div>
+      <div class="form-pair"><label>Methods<textarea name="methods" rows="5" placeholder="matheuristics&#10;reinforcement learning&#10;large neighborhood search">{{ field_value('methods') }}</textarea><small>Methods you use or want to track.</small></label><label>Discovery keywords<textarea name="keywords" rows="5" placeholder="learning-augmented optimization&#10;neural combinatorial optimization">{{ field_value('keywords') }}</textarea><small>Compact phrases likely to appear in titles or abstracts.</small></label></div>
+      <div class="wizard-actions"><button type="button" class="button secondary" data-back>← Back</button><button type="button" class="button" data-next>Continue →</button></div>
+    </section>
+    <section class="wizard-step" data-step="3">
+      <p class="step-kicker">Boundaries and prior context</p><h2>Teach the radar what you already know.</h2>
+      <label>Known papers <span class="optional">optional</span><textarea name="reference_papers" rows="7" placeholder="10.1016/j.ejor.2024.01.001&#10;W4387654321&#10;2407.01234">{{ reference_papers }}</textarea><small>One DOI, OpenAlex W… ID, or arXiv ID per line. Scholadar stores these as known context, never as new discoveries.</small></label>
+      <details class="advanced-settings"><summary>Advanced boundaries</summary>
+        <div class="form-pair"><label>Adjacent domains<textarea name="adjacent_domains" rows="4" placeholder="robotics&#10;supply-chain resilience">{{ field_value('adjacent_domains') }}</textarea></label><label>Explicit exclusions<textarea name="exclusions" rows="4" placeholder="purely descriptive studies without a decision model">{{ field_value('exclusions') }}</textarea></label></div>
+        <div class="form-pair"><label>Current hypotheses<textarea name="current_hypotheses" rows="4">{{ field_value('current_hypotheses') }}</textarea></label><label>Desired capabilities<textarea name="desired_capabilities" rows="4">{{ field_value('desired_capabilities') }}</textarea></label></div>
+        <label>Practical constraints<textarea name="practical_constraints" rows="4" placeholder="Must work with limited simulation budgets&#10;Prefer reproducible public benchmarks">{{ field_value('practical_constraints') }}</textarea></label>
+      </details>
+      <div class="wizard-actions"><button type="button" class="button secondary" data-back>← Back</button><button type="button" class="button" data-next>Review →</button></div>
+    </section>
+    <section class="wizard-step" data-step="4">
+      <p class="step-kicker">Ready to save</p><h2>This line can evolve.</h2><p class="lede">Saving later edits creates a new version. Your reviews and run history remain separate; Scholadar never rewrites the definition behind your back.</p>
+      <div class="summary-card"><p class="eyebrow">Research line</p><h3 data-summary-name>{{ text_value('name') or 'Your new line' }}</h3><p data-summary-description>{{ text_value('description') or 'A configurable radar scoped to your questions and vocabulary.' }}</p><div class="summary-notes"><span>✓ Versioned definition</span><span>✓ References kept out of discoveries</span><span>✓ Editable at any time</span></div></div>
+      <div class="wizard-actions"><button type="button" class="button secondary" data-back>← Back</button><div class="button-group"><button class="button secondary" name="action" value="save">Save only</button><button class="button" name="action" value="run">Save and run first radar →</button></div></div>
+    </section>
+  </form>
+</section>
 {% endblock %}

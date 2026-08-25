@@ -101,6 +101,27 @@ async def test_exact_watched_author_filter_is_included_in_the_request(httpx_mock
     assert "authorships.author.id%3AA123" in str(request.url)
 
 
+async def test_fetch_by_ids_routes_browser_dois_through_the_doi_filter(httpx_mock) -> None:
+    httpx_mock.add_response(status_code=200, json=_EMPTY_PAGE)
+    httpx_mock.add_response(status_code=200, json=_EMPTY_PAGE)
+
+    adapter = OpenAlexAdapter(mailto="test@example.com")
+    try:
+        records = [
+            record
+            async for record in adapter.fetch_by_ids(
+                ["W123", "https://doi.org/10.1000/example"]
+            )
+        ]
+    finally:
+        await adapter.aclose()
+
+    assert records == []
+    urls = [str(request.url) for request in httpx_mock.get_requests()]
+    assert any("openalex_id%3AW123" in url for url in urls)
+    assert any("doi%3A10.1000%2Fexample" in url for url in urls)
+
+
 async def test_aclose_closes_an_owned_client() -> None:
     adapter = OpenAlexAdapter(mailto="test@example.com")
     assert adapter._owns_client is True

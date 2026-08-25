@@ -892,14 +892,18 @@ def serve(
     import uvicorn
 
     from research_intel.web.app import create_app
+    from research_intel.web.readiness import inspect_readiness
+    from research_intel.web.setup_service import scaffold_workspace
 
     workspace = _workspace()
-    if not demo and not workspace.is_initialized:
-        raise typer.BadParameter(
-            f"workspace is not initialized: {workspace.root}; run scholadar init first",
-            param_hint="--workspace",
-        )
-    url = f"http://127.0.0.1:{port}"
+    if not demo:
+        workspace = scaffold_workspace(workspace)
+    base_url = f"http://127.0.0.1:{port}"
+    url = (
+        f"{base_url}/onboarding"
+        if not demo and not inspect_readiness(workspace).ready
+        else base_url
+    )
     if not no_open:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     typer.echo(f"Scholadar is running at {url}")

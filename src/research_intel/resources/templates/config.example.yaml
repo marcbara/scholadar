@@ -15,8 +15,8 @@ models:
   strong: {provider: anthropic, model: claude-sonnet-5}
 pricing:
   anthropic:
-    claude-haiku-4-5-20251001: {input: CONFIGURE_ME, output: CONFIGURE_ME}
-    claude-sonnet-5: {input: CONFIGURE_ME, output: CONFIGURE_ME}
+    claude-haiku-4-5-20251001: {input: 1, output: 5}
+    claude-sonnet-5: {input: 3, output: 15}
 limits:
   max_daily_llm_cost_eur: 5
   max_monthly_llm_cost_eur: 100

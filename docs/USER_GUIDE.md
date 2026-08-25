@@ -13,17 +13,27 @@ Deleting or replacing the application checkout must not delete the workspace or 
 ## Set up a workspace
 
 ```powershell
-scholadar init "C:\Research\My Scholadar"
+scholadar serve
 ```
 
-Run `scholadar --workspace "C:\Research\My Scholadar" serve`, open **Setup**, and enter the operational values. Database URL and API key fields are write-only. Alternatively, edit `.env` directly:
+Scholadar creates `~/.scholadar` when needed and opens the first-run assistant. Choose either the included Docker database or an existing PostgreSQL + pgvector URL, then enter an Anthropic key, OpenAlex contact email, and daily budget. The assistant validates the database and applies migrations; it does not call OpenAlex, arXiv, or a paid model.
+
+After successful setup, the navigation shows **Settings**. It reports database, schema, key, and configuration status. Database URL and API key remain write-only: blank means “keep the saved value.” Model IDs and prices live under the advanced section.
+
+To use a specific workspace, pass it on launch:
+
+```powershell
+scholadar --workspace "C:\Research\My Scholadar" serve
+```
+
+Terminal-oriented setup remains available for automation or troubleshooting. Run `scholadar init`, then edit `.env` directly if desired:
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg://...
 ANTHROPIC_API_KEY=...
 ```
 
-The same Setup screen edits the OpenAlex contact email, model IDs, current EUR-per-million-token prices, budgets, and source toggles. Advanced discovery limits remain available in `config/config.yaml`.
+Advanced discovery limits remain available in `config/config.yaml`.
 
 ```powershell
 scholadar --workspace "C:\Research\My Scholadar" init-db
@@ -36,11 +46,15 @@ scholadar --workspace "C:\Research\My Scholadar" doctor
 
 Start the interface and choose **New line**. A useful profile normally includes concrete research questions, problem classes, methods, core/adjacent domains, compact discovery keywords, and explicit exclusions. Hypotheses, desired capabilities, and practical constraints help when they affect relevance.
 
-A profile may start with no known papers. Saving a changed definition creates a new immutable profile version in the database.
+The form begins with name, description, and research questions; builds discovery vocabulary in a second step; and keeps boundaries and known papers optional. It generates the technical slug automatically. A generic example shows the expected specificity without imposing a research domain.
+
+A profile may start with no known papers. **Save only** creates the line without spending money. **Save and run first radar** creates it and starts the normal background run. Saving later edits creates a new immutable profile version while preserving history and advanced fields.
 
 ## Optional reference papers
 
-A manifest is a list of papers you already know, identified by OpenAlex or arXiv IDs. Point the profile's **reference manifest** field at a path such as `manifests/my-line-known-papers.yaml`.
+In the browser, paste one DOI, OpenAlex W… ID, or arXiv ID per line under **Known papers**. Scholadar creates and maintains the workspace manifest internally; users do not need to know its path or syntax.
+
+For advanced or generated workflows, a manifest remains a YAML list of identifiers and can still be assigned through the profile YAML.
 
 Reference papers provide context and findings but never appear as new discoveries. They are not a training set and need no detailed role labels.
 

@@ -152,13 +152,24 @@ class OpenAlexAdapter:
             yield record
 
     async def fetch_by_ids(self, ids: list[str]) -> AsyncIterator[RawRecord]:
-        # OpenAlex supports OR-filtering by id in batches.
+        # OpenAlex supports OR-filtering by id in batches. Browser-created
+        # reference manifests may also carry DOI URLs; query those through the
+        # DOI filter while preserving OpenAlex W ids as the stored native ids.
         batch_size = 50
-        for i in range(0, len(ids), batch_size):
-            batch = ids[i : i + batch_size]
-            params = {"filter": f"openalex_id:{'|'.join(batch)}"}
-            async for record in self._paginate(params):
-                yield record
+        openalex_ids = [
+            value for value in ids if not value.lower().startswith(("10.", "https://doi.org/"))
+        ]
+        dois = [
+            value.split("doi.org/", 1)[-1]
+            for value in ids
+            if value.lower().startswith(("10.", "https://doi.org/"))
+        ]
+        for field, values in (("openalex_id", openalex_ids), ("doi", dois)):
+            for i in range(0, len(values), batch_size):
+                batch = values[i : i + batch_size]
+                params = {"filter": f"{field}:{'|'.join(batch)}"}
+                async for record in self._paginate(params):
+                    yield record
 
     def normalize(self, record: RawRecord) -> NormalizedPaper:
         work = record.payload

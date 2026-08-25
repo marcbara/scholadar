@@ -12,13 +12,16 @@
   <header class="masthead">
     <a class="wordmark" href="/"><span class="mark">S</span><span>Scholadar</span></a>
     <nav aria-label="Primary">
-      <a href="/">Radar</a>
-      <a href="/history">History</a>
-      <a href="/setup">Setup</a>
-      <a href="/profile/new">New line</a>
+      {% if demo %}
+        <a href="/">Demo</a><a href="/about">About</a>
+      {% elif configured %}
+        <a href="/">Radar</a><a href="/history">History</a><a href="/profile/new">New line</a><a href="/settings">Settings</a>
+      {% else %}
+        <a href="/onboarding">Get started</a><a href="/about">About</a>
+      {% endif %}
     </nav>
   </header>
   <main>{% block content %}{% endblock %}</main>
-  <footer><span>© 2026 Marc Bara · <a href="/about">AGPLv3 · source &amp; warranty</a></span><span>{% if demo %}read-only demo{% else %}{{ workspace.root }}{% endif %}</span></footer>
+  <footer><span>© 2026 Marc Bara · <a href="/about">AGPLv3 · source &amp; warranty</a></span><span>{% if demo %}read-only demo{% elif configured %}Local workspace · {{ workspace.root }}{% else %}Local-first · your data stays here{% endif %}</span></footer>
 </body>
 </html>

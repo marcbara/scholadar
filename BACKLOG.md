@@ -1,6 +1,6 @@
 # Product backlog
 
-The local MVP is implemented: external workspaces, incremental radar, versioned profiles, reference context, feedback-guided discovery, sourced idea seeds, delta reports, `init`, `doctor`, and a browser interface.
+The local MVP is implemented: automatic workspaces, browser onboarding, guided versioned profiles, reference context by DOI/OpenAlex/arXiv ID, incremental radar, feedback-guided discovery, sourced idea seeds, delta reports, `doctor`, and a contextual browser interface.
 
 Future work should follow evidence from recurring use.
 
@@ -24,10 +24,9 @@ Acceptance: recurring runs produce manageable noise and measurable useful-paper 
 
 ## P3 — Operator refinements
 
-- Guided operational configuration editor while keeping secrets out of browser responses.
 - Backup/restore helper and clearer migration diagnostics.
 - Optional feedback notes.
-- Browser regression coverage across Chromium and Firefox.
+- Broader browser regression coverage across Chromium and Firefox.
 - Signed wheels after the public repository and release workflow exist.
 
 ## Explicitly out of scope

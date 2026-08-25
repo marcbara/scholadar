@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% set models = config.get('models', {}) %}{% set pricing = config.get('pricing', {}).get('anthropic', {}) %}{% set limits = config.get('limits', {}) %}{% set sources = config.get('sources', {}) %}
+{% set cheap = models.get('cheap', {}) %}{% set strong = models.get('strong', {}) %}{% set cheap_price = pricing.get(cheap.get('model',''), {}) %}{% set strong_price = pricing.get(strong.get('model',''), {}) %}
+{% block content %}
+<section class="narrow wide reveal">
+  <p class="eyebrow">Local operator settings</p><h1>Settings</h1>
+  <p class="lede">Your radar is already configured. Change only what you need; saved secrets are never returned to this page.</p>
+  <div class="readiness-strip">
+    <span class="check {{ 'ok' if readiness.database else 'bad' }}">{{ '✓' if readiness.database else '!' }} Database</span>
+    <span class="check {{ 'ok' if readiness.migrations else 'bad' }}">{{ '✓' if readiness.migrations else '!' }} Schema</span>
+    <span class="check {{ 'ok' if readiness.api_key else 'bad' }}">{{ '✓' if readiness.api_key else '!' }} Anthropic key</span>
+    <span class="check {{ 'ok' if readiness.config else 'bad' }}">{{ '✓' if readiness.config else '!' }} Configuration</span>
+  </div>
+  {% if saved %}<div class="success-box">Settings validated and saved. No paid call was made.</div>{% endif %}
+  {% if error %}<div class="error-box">{{ error }}</div>{% endif %}
+  <form class="editor" method="post" action="/settings">
+    <section class="settings-section"><div><p class="step-kicker">Connections</p><h2>Private credentials</h2></div>
+      <div class="form-pair"><label>PostgreSQL URL<input type="password" name="database_url" autocomplete="new-password" placeholder="{{ 'Saved — leave blank to keep' if secrets.database_url else 'postgresql+psycopg://…' }}"></label><label>Anthropic API key<input type="password" name="anthropic_api_key" autocomplete="new-password" placeholder="{{ 'Saved — leave blank to keep' if secrets.anthropic_api_key else 'sk-ant-…' }}"></label></div>
+      <div class="form-pair"><label>Timezone<input name="timezone" required value="{{ config.get('system',{}).get('timezone','Europe/Madrid') }}"></label><label>OpenAlex contact email<input type="email" name="mailto" required value="{{ sources.get('openalex',{}).get('mailto','') }}"></label></div>
+      <div class="check-row"><label><input type="checkbox" name="openalex_enabled" {% if sources.get('openalex',{}).get('enabled',true) %}checked{% endif %}> OpenAlex</label><label><input type="checkbox" name="arxiv_enabled" {% if sources.get('arxiv',{}).get('enabled',true) %}checked{% endif %}> arXiv</label></div>
+    </section>
+    <section class="settings-section"><div><p class="step-kicker">Safety</p><h2>Spending limits</h2></div><div class="form-pair"><label>Daily budget (€)<input type="number" step=".01" min="0" name="daily_budget" required value="{{ limits.get('max_daily_llm_cost_eur',5) }}"></label><label>Monthly budget (€)<input type="number" step=".01" min="0" name="monthly_budget" required value="{{ limits.get('max_monthly_llm_cost_eur',100) }}"></label></div><label>Strong-model calls per day<input type="number" min="0" name="frontier_calls" required value="{{ limits.get('max_frontier_calls_per_day',10) }}"></label></section>
+    <details class="advanced-settings"><summary>Advanced model and pricing settings</summary><p class="muted">Prices are EUR per million tokens. Check the provider's current prices before changing models.</p>
+      <div class="model-box"><label>Fast model ID<input name="cheap_model" required value="{{ cheap.get('model','') }}"></label><div class="form-pair"><label>Input price<input type="number" step="any" min="0.000001" name="cheap_input_price" required value="{{ cheap_price.get('input','') }}"></label><label>Output price<input type="number" step="any" min="0.000001" name="cheap_output_price" required value="{{ cheap_price.get('output','') }}"></label></div></div>
+      <div class="model-box"><label>Strong model ID<input name="strong_model" required value="{{ strong.get('model','') }}"></label><div class="form-pair"><label>Input price<input type="number" step="any" min="0.000001" name="strong_input_price" required value="{{ strong_price.get('input','') }}"></label><label>Output price<input type="number" step="any" min="0.000001" name="strong_output_price" required value="{{ strong_price.get('output','') }}"></label></div></div>
+    </details>
+    <div class="form-actions"><button class="button">Validate and save</button><a class="button secondary" href="/">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

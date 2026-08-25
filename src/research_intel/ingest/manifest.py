@@ -74,6 +74,13 @@ def load_manifest(path: str | Path) -> Manifest:
 
 def resolve_entry_paper_id(session: Session, entry: ManifestEntry) -> int | None:
     for reference in entry.sources:
+        if reference.source == "openalex" and reference.id.lower().startswith(
+            ("10.", "https://doi.org/")
+        ):
+            doi = reference.id.lower().removeprefix("https://doi.org/")
+            paper_id = session.execute(select(Paper.id).where(Paper.doi == doi)).scalar_one_or_none()
+            if paper_id is not None:
+                return paper_id
         paper_id = session.execute(
             select(PaperSource.paper_id).where(
                 PaperSource.source == reference.source,

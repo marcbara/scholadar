@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% set limits = config.get('limits', {}) %}
+{% block content %}
+<section class="onboarding-shell reveal">
+  <aside class="onboarding-rail">
+    <p class="eyebrow">First launch</p>
+    <h1>Make the radar yours.</h1>
+    <p>Three short steps. Scholadar validates everything locally and will not call a paid model during setup.</p>
+    <ol class="step-index" aria-label="Setup progress">
+      <li class="active" data-step-marker="1"><span>01</span> Boundaries</li>
+      <li data-step-marker="2"><span>02</span> Connection</li>
+      <li data-step-marker="3"><span>03</span> Ready</li>
+    </ol>
+  </aside>
+  <div class="onboarding-panel">
+    {% if error %}<div class="error-box"><strong>Setup did not change anything.</strong><br>{{ error }}</div>{% endif %}
+    <form method="post" action="/onboarding" class="wizard" data-wizard>
+      <section class="wizard-step active" data-step="1">
+        <p class="step-kicker">Before we begin</p>
+        <h2>Your research stays local.</h2>
+        <div class="boundary-grid">
+          <article><span class="boundary-number">01</span><h3>Local workspace</h3><p>Profiles, reports and credentials remain on this computer unless you move them.</p></article>
+          <article><span class="boundary-number">02</span><h3>Bring your own key</h3><p>Model calls go directly to Anthropic. Scholadar adds no subscription.</p></article>
+          <article><span class="boundary-number">03</span><h3>Hard cost limits</h3><p>Daily, monthly and strong-model limits are enforced before paid calls.</p></article>
+        </div>
+        <label class="consent-row"><input type="checkbox" required> I understand this is a local tool and model usage may incur provider charges.</label>
+        <div class="wizard-actions"><span></span><button type="button" class="button" data-next>Set up connections →</button></div>
+      </section>
+
+      <section class="wizard-step" data-step="2">
+        <p class="step-kicker">Connections</p><h2>Two services, one spending limit.</h2>
+        <fieldset class="choice-cards">
+          <legend>Where should Scholadar store its data?</legend>
+          <label><input type="radio" name="database_mode" value="local" checked><span><strong>Local PostgreSQL</strong><small>Recommended · starts the included Docker database</small></span></label>
+          <label><input type="radio" name="database_mode" value="existing"><span><strong>Existing PostgreSQL</strong><small>Use Neon, Supabase, or another PostgreSQL + pgvector database</small></span></label>
+        </fieldset>
+        <div class="existing-db" data-existing-db hidden>
+          <label>PostgreSQL URL<input type="password" name="database_url" autocomplete="new-password" placeholder="postgresql+psycopg://user:password@host/database"></label>
+        </div>
+        <div class="form-pair">
+          <label>Anthropic API key<input type="password" name="anthropic_api_key" autocomplete="new-password" required placeholder="sk-ant-…"><small>Write-only. It will never be shown back in the browser.</small></label>
+          <label>OpenAlex contact email<input type="email" name="mailto" required placeholder="you@university.edu"><small>OpenAlex requests a contact address for polite API usage.</small></label>
+        </div>
+        <div class="form-pair">
+          <label>Daily model budget (€)<input type="number" step=".01" min="0.01" name="daily_budget" required value="{{ limits.get('max_daily_llm_cost_eur', 5) }}"></label>
+          <label>Timezone<input name="timezone" required value="{{ config.get('system',{}).get('timezone','Europe/Madrid') }}"></label>
+        </div>
+        <input type="hidden" name="monthly_budget" value="{{ limits.get('max_monthly_llm_cost_eur', 100) }}">
+        <input type="hidden" name="frontier_calls" value="{{ limits.get('max_frontier_calls_per_day', 10) }}">
+        <input type="hidden" name="openalex_enabled" value="on"><input type="hidden" name="arxiv_enabled" value="on">
+        <div class="wizard-actions"><button type="button" class="button secondary" data-back>← Back</button><button class="button">Validate and finish</button></div>
+        <p class="microcopy">This checks the connection and updates the database schema. It makes no OpenAlex, arXiv or model call.</p>
+      </section>
+    </form>
+  </div>
+</section>
+{% endblock %}

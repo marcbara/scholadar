@@ -8,6 +8,8 @@ Scholadar is a configurable research radar. It discovers papers, describes attri
 
 The package and research workspace are independent. `research_intel.workspace` resolves an explicit CLI option, environment variable, marker in the current path, or the user default.
 
+`scholadar serve` creates the minimal default workspace when it is absent. Readiness is derived from actual files, secret presence, database connectivity, and the Alembic revision; there is no mutable “setup complete” flag. Browser onboarding validates and migrates before persisting submitted values and makes no source or model calls. Once ready, the same navigation becomes Radar, History, New line, and Settings.
+
 - `.env`: secrets and database URLs.
 - `config/config.yaml`: models, prices, limits, sources, and storage paths.
 - `profiles/*.yaml`: versioned research-line definitions.
@@ -16,6 +18,8 @@ The package and research workspace are independent. `research_intel.workspace` r
 - Package resources: versioned prompts, setup templates, and the local interface.
 
 Relative storage and manifest paths resolve against the workspace. Report paths are containment-checked before the web interface reads them.
+
+The guided profile form projects onto the existing versioned profile model rather than introducing a second representation. DOI/OpenAlex/arXiv references become an internal workspace manifest. Saving creates the database profile version immediately, so a browser-created YAML file is never left unusable until a later run.
 
 ## Data flow
 
