@@ -1,0 +1,77 @@
+{
+  "_fixture_meta": {
+    "captured_at": "2026-08-19",
+    "source": "https://api.openalex.org/works",
+    "note": "Hand-trimmed to the fields our normalizer reads; not a verbatim API dump. Refresh via a manual @external test run if OpenAlex changes its schema."
+  },
+  "works": [
+    {
+      "id": "https://openalex.org/W4392000001",
+      "title": "Adaptive Large Neighborhood Search for the Capacitated Vehicle Routing Problem",
+      "display_name": "Adaptive Large Neighborhood Search for the Capacitated Vehicle Routing Problem",
+      "doi": "https://doi.org/10.1000/example.alns",
+      "type": "article",
+      "publication_date": "2025-03-12",
+      "ids": {
+        "openalex": "https://openalex.org/W4392000001",
+        "doi": "https://doi.org/10.1000/example.alns"
+      },
+      "primary_location": {
+        "source": {"display_name": "European Journal of Operational Research"}
+      },
+      "authorships": [
+        {
+          "author": {
+            "id": "https://openalex.org/A5000000001",
+            "display_name": "Jane Researcher",
+            "orcid": "https://orcid.org/0000-0000-0000-0001"
+          }
+        },
+        {
+          "author": {
+            "id": "https://openalex.org/A5000000002",
+            "display_name": "John Coauthor",
+            "orcid": null
+          }
+        }
+      ],
+      "topics": [
+        {"display_name": "Metaheuristics", "score": 0.91},
+        {"display_name": "Vehicle Routing Problem", "score": 0.88}
+      ],
+      "referenced_works": [
+        "https://openalex.org/W2000000010",
+        "https://openalex.org/W2000000011"
+      ],
+      "cited_by_count": 4,
+      "abstract_inverted_index": {
+        "We": [0],
+        "propose": [1],
+        "an": [2],
+        "adaptive": [3],
+        "large": [4],
+        "neighborhood": [5],
+        "search": [6],
+        "method.": [7]
+      }
+    },
+    {
+      "id": "https://openalex.org/W4392000002",
+      "title": "A Preprint With No Abstract",
+      "display_name": "A Preprint With No Abstract",
+      "doi": null,
+      "type": "preprint",
+      "publication_date": null,
+      "ids": {
+        "openalex": "https://openalex.org/W4392000002",
+        "arxiv": "2501.00002"
+      },
+      "primary_location": null,
+      "authorships": [],
+      "topics": [],
+      "referenced_works": [],
+      "cited_by_count": 0,
+      "abstract_inverted_index": null
+    }
+  ]
+}

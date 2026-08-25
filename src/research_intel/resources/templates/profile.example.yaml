@@ -1,0 +1,18 @@
+slug: my-research-line
+name: My research line
+description: Describe the scientific direction this radar should serve.
+research_questions:
+  - Which recent approaches could materially change this line of work?
+problem_classes: []
+methods: []
+domains:
+  - CONFIGURE_ME
+adjacent_domains: []
+current_hypotheses: []
+desired_capabilities: []
+keywords:
+  - CONFIGURE_ME
+exclusions: []
+practical_constraints: []
+anchors: []
+

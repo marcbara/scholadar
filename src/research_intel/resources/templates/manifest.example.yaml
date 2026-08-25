@@ -1,0 +1,6 @@
+papers:
+  - label: Replace with a paper you already know
+    sources:
+      - source: openalex
+        id: W1234567890
+

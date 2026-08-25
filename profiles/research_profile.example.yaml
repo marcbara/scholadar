@@ -1,0 +1,30 @@
+slug: example-optimization
+name: Example configurable optimization research line
+description: Replace this text with the research direction the radar should serve.
+research_questions:
+  - How can learned signals improve decisions inside combinatorial optimization algorithms?
+problem_classes:
+  - routing
+  - scheduling
+methods:
+  - metaheuristics
+  - reinforcement learning
+domains:
+  - combinatorial optimization
+adjacent_domains:
+  - foundation models
+current_hypotheses:
+  - Search operators may be selected more effectively from state-dependent signals.
+desired_capabilities:
+  - generalization to unseen instance sizes
+keywords:
+  - learning augmented optimization
+  - vehicle routing
+exclusions: []
+practical_constraints:
+  - experiments should fit an academic compute budget
+anchors: []
+# Optional: path to a manifest of papers you already know for this line (see
+# manifests/papers.example.yaml). Leave unset to start from zero.
+# reference_manifest: manifests/my-line-seed-papers.yaml
+

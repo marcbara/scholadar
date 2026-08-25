@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% macro lines(field) -%}{% if definition %}{% set value = definition[field] if definition is mapping else definition|attr(field) %}{{ value|join('\n') }}{% endif %}{%- endmacro %}
+{% block content %}
+<section class="narrow reveal"><p class="eyebrow">Versioned research profile</p><h1>{{ title }}</h1><p class="lede">Describe the line in your own language. One item per line in the list fields.</p>{% if error %}<div class="error-box">{{ error }}</div>{% endif %}
+<form class="editor" method="post" action="/profile/save">
+  <div class="form-pair"><label>Slug<input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="{{ definition.slug if definition else '' }}" {% if definition %}readonly{% endif %}></label><label>Name<input name="name" required value="{{ definition.name if definition else '' }}"></label></div>
+  <label>Description<textarea name="description" required rows="3">{{ definition.description if definition else '' }}</textarea></label>
+  <label>Research questions<textarea name="research_questions" rows="5">{{ lines('research_questions') }}</textarea></label>
+  <div class="form-pair"><label>Domains<textarea name="domains" rows="4">{{ lines('domains') }}</textarea></label><label>Adjacent domains<textarea name="adjacent_domains" rows="4">{{ lines('adjacent_domains') }}</textarea></label></div>
+  <div class="form-pair"><label>Problem classes<textarea name="problem_classes" rows="5">{{ lines('problem_classes') }}</textarea></label><label>Methods<textarea name="methods" rows="5">{{ lines('methods') }}</textarea></label></div>
+  <label>Discovery keywords<textarea name="keywords" rows="5">{{ lines('keywords') }}</textarea></label>
+  <label>Current hypotheses<textarea name="current_hypotheses" rows="4">{{ lines('current_hypotheses') }}</textarea></label>
+  <label>Desired capabilities<textarea name="desired_capabilities" rows="4">{{ lines('desired_capabilities') }}</textarea></label>
+  <div class="form-pair"><label>Exclusions<textarea name="exclusions" rows="4">{{ lines('exclusions') }}</textarea></label><label>Practical constraints<textarea name="practical_constraints" rows="4">{{ lines('practical_constraints') }}</textarea></label></div>
+  <label>Optional reference manifest<input name="reference_manifest" placeholder="manifests/known-papers.yaml" value="{{ definition.reference_manifest if definition and definition.reference_manifest else '' }}"><small>Papers you already know: context for the radar, never reported as discoveries.</small></label>
+  <div class="form-actions"><button class="button">Save research line</button><a class="button secondary" href="/">Cancel</a></div>
+</form></section>
+{% endblock %}

@@ -1,0 +1,44 @@
+system:
+  timezone: Europe/Madrid
+  master_seed: 20260819
+database:
+  url_env: DATABASE_URL
+sources:
+  openalex:
+    enabled: true
+    mailto: CONFIGURE_ME
+  arxiv: {enabled: true}
+  crossref: {enabled: false}
+  openreview: {enabled: false}
+models:
+  cheap: {provider: anthropic, model: claude-haiku-4-5-20251001}
+  strong: {provider: anthropic, model: claude-sonnet-5}
+pricing:
+  anthropic:
+    claude-haiku-4-5-20251001: {input: CONFIGURE_ME, output: CONFIGURE_ME}
+    claude-sonnet-5: {input: CONFIGURE_ME, output: CONFIGURE_ME}
+limits:
+  max_daily_llm_cost_eur: 5
+  max_monthly_llm_cost_eur: 100
+  max_frontier_calls_per_day: 10
+output: {base_dir: output}
+radar:
+  digest_max_tokens: 1800
+  impact_max_tokens: 1800
+  ideas_max_tokens: 5000
+  max_findings_for_ideas: 40
+  default_max_papers: 50
+  discovery_max_queries_per_source: 5
+  discovery_max_feedback_queries_per_source: 2
+  discovery_max_results_per_source: 25
+  discovery_initial_lookback_days: 60
+full_text:
+  storage_dir: data/fulltext
+  request_timeout_seconds: 45
+  max_pdf_bytes: 52428800
+  max_analysis_characters: 600000
+  min_total_extracted_characters: 3000
+  min_nonempty_page_fraction: 0.60
+  retry_attempts: 3
+  user_agent: scholadar/0.1
+  preferred_version_order: [published, accepted_manuscript, preprint, unknown]

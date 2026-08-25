@@ -1,0 +1,8 @@
+papers:
+  - label: Example paper with identifiers from two sources
+    sources:
+      - source: openalex
+        id: W1234567890
+      - source: arxiv
+        id: "2601.01234"
+

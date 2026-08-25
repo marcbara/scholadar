@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block content %}<section class="narrow wide reveal"><p class="eyebrow">Audit trail</p><h1>Run history</h1><div class="run-list">{% for run in runs %}<div class="run-row"><span class="run-id">#{{ run.id }}</span><span>{{ (run.stats or {}).get('profile_slug', run.kind) }}</span><span class="status {{ run.status }}">{{ run.status }}</span><span>{{ run.started_at.strftime('%d %b %Y · %H:%M') }}</span>{% if (run.stats or {}).get('report_path') %}<a href="/reports/{{ run.id }}">Report →</a>{% endif %}</div>{% else %}<p>No runs yet.</p>{% endfor %}</div></section>{% endblock %}
+

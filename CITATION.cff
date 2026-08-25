@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software in research, please cite it."
+title: "Scholadar"
+type: software
+authors:
+  - family-names: "Bara"
+    given-names: "Marc"
+version: 0.1.0
+date-released: 2026-08-25
+license: AGPL-3.0-or-later
+repository-code: "https://github.com/marcbara/scholadar"
+url: "https://github.com/marcbara/scholadar"

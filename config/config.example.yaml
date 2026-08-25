@@ -1,0 +1,75 @@
+# Copy to config.yaml (gitignored) and fill in CONFIGURE_ME values.
+# Operational settings. Research-domain configuration belongs in profiles/.
+
+system:
+  timezone: Europe/Madrid
+  master_seed: 20260819
+
+database:
+  url_env: DATABASE_URL
+
+sources:
+  openalex:
+    enabled: true
+    mailto: CONFIGURE_ME              # OpenAlex polite-pool courtesy header
+  arxiv:
+    enabled: true
+  crossref:
+    enabled: false
+  openreview:
+    enabled: false
+
+models:
+  cheap:
+    provider: anthropic
+    model: claude-haiku-4-5-20251001
+  strong:
+    provider: anthropic
+    model: claude-sonnet-5
+
+# EUR per million tokens. Every enabled paid model below MUST have a nonzero
+# price or config validation fails. Zero is legal only for providers declared
+# kind: local | mock | free (see MockProvider, used only in tests).
+pricing:
+  anthropic:
+    claude-haiku-4-5-20251001: {input: CONFIGURE_ME, output: CONFIGURE_ME}
+    claude-sonnet-5: {input: CONFIGURE_ME, output: CONFIGURE_ME}
+
+limits:
+  max_daily_llm_cost_eur: 5
+  max_monthly_llm_cost_eur: 100
+  max_frontier_calls_per_day: 10
+
+output:
+  base_dir: output
+
+radar:
+  digest_max_tokens: 1800
+  impact_max_tokens: 1800
+  ideas_max_tokens: 5000
+  # Findings are selected round-robin across papers, so 40 favors breadth
+  # without sending an unnecessarily large idea-mixing packet.
+  max_findings_for_ideas: 40
+  default_max_papers: 50
+  # A few independent one-term queries per source share one total result
+  # cap. This avoids one over-constrained query containing every keyword.
+  discovery_max_queries_per_source: 5
+  discovery_max_feedback_queries_per_source: 2
+  discovery_max_results_per_source: 25
+  discovery_initial_lookback_days: 60
+
+# Optional full-text acquisition/extraction.
+full_text:
+  storage_dir: data/fulltext
+  request_timeout_seconds: 45
+  max_pdf_bytes: 52428800
+  max_analysis_characters: 600000
+  min_total_extracted_characters: 3000
+  min_nonempty_page_fraction: 0.60
+  retry_attempts: 3
+  user_agent: "research-intelligence-system/0.1"
+  preferred_version_order:
+    - published
+    - accepted_manuscript
+    - preprint
+    - unknown

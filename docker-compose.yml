@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: research_intel
+      POSTGRES_PASSWORD: research_intel
+      POSTGRES_DB: research_intel
+    ports:
+      # host:container — 5433 avoids clashing with any local Postgres on 5432
+      - "5433:5432"
+    volumes:
+      - research_intel_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U research_intel -d research_intel"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  research_intel_pgdata:

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero reveal">
+  <p class="eyebrow">Your research, in motion</p>
+  <h1>A radar for what changed,<br><em>not another paper pile.</em></h1>
+  <p class="lede">Discover recent work, understand what its authors propose, and keep only the connections that matter to your line.</p>
+</section>
+
+<section class="section-head reveal delay-1"><h2>Research lines</h2><a class="quiet-link" href="/profile/new">+ Create one</a></section>
+<div class="profile-grid reveal delay-1">
+{% for profile in profiles %}
+  <article class="profile-card">
+    <div><p class="eyebrow">{{ profile.slug }}</p><h3>{{ profile.name }}</h3><p>{{ profile.description }}</p></div>
+    <div class="card-actions">
+      {% if profile.slug in active_profiles %}<span class="status running">Running</span>{% endif %}
+      <a class="button secondary" href="/profiles/{{ profile.slug }}">Open radar</a>
+    </div>
+  </article>
+{% else %}
+  <article class="empty"><h3>No research line yet</h3><p>Create one in the browser—no YAML required.</p><a class="button" href="/profile/new">Create research line</a></article>
+{% endfor %}
+</div>
+
+<section class="section-head reveal delay-2"><h2>Recent runs</h2><a class="quiet-link" href="/history">Full history</a></section>
+<div class="run-list reveal delay-2">
+{% for run in runs %}
+  <div class="run-row"><span class="run-id">#{{ run.id }}</span><span>{{ (run.stats or {}).get('profile_slug', run.kind) }}</span><span class="status {{ run.status }}">{{ run.status }}</span><span>{{ run.started_at.strftime('%d %b · %H:%M') }}</span>{% if (run.stats or {}).get('report_path') %}<a href="/reports/{{ run.id }}">Report →</a>{% endif %}</div>
+{% else %}<p class="muted">No runs recorded yet.</p>{% endfor %}
+</div>
+{% endblock %}

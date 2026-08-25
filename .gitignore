@@ -1,0 +1,47 @@
+# Environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Secrets / local config
+.env
+config/config.yaml
+
+# Output artifacts
+output/*
+!output/.gitkeep
+
+# Downloaded full-text PDFs — local optional enrichment, never commit
+data/fulltext/
+
+# Testing / tooling
+.pytest_cache/
+.codex-tmp/
+tests/.pytest-tmp-*/
+tests/.pytest-tmp/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Packaging
+*.egg-info/
+dist/
+build/
+
+# Local Claude Code session artifacts
+.claude/
+raw_debug.json
+
+# A source checkout is not a runtime workspace.
+.scholadar-workspace
+.research-intel-workspace

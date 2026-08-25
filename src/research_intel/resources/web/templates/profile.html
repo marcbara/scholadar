@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="profile-hero reveal">
+  <div><p class="eyebrow">{{ profile.slug }} · profile v{{ version.version }}</p><h1>{{ profile.name }}</h1><p class="lede">{{ profile.description }}</p></div>
+  <div class="hero-actions">
+    <form method="post" action="/profiles/{{ profile.slug }}/run"><button class="button" {% if is_running %}disabled{% endif %}>{% if is_running %}Radar running…{% else %}Run radar{% endif %}</button></form>
+    <a class="button secondary" href="/profiles/{{ profile.slug }}/edit">Edit line</a>
+  </div>
+</section>
+
+{% if run_id %}<section id="run-progress" class="progress-card reveal"><div class="pulse"></div><div><p class="eyebrow">Run #{{ run_id }}</p><h3 id="run-stage">Starting…</h3><p id="run-detail">The process continues if you reload this page.</p></div></section>{% endif %}
+
+<div class="metric-strip reveal delay-1"><div><strong>{{ papers|length }}</strong><span>papers to review</span></div><div><strong>{{ ideas|length }}</strong><span>idea seeds</span></div><div><strong>{{ runs|length }}</strong><span>recent runs</span></div></div>
+
+<section class="section-head"><h2>Attention queue</h2><p>Reviewing teaches future discovery; it never rewrites the profile.</p></section>
+<div class="paper-list">
+{% for item in papers %}
+  <article class="paper-card reveal">
+    <div class="paper-meta"><span>{{ item.assessment.relevance }}</span><span>{{ item.assessment.recommended_action|replace('_',' ') }}</span>{% if item.paper.publication_date %}<span>{{ item.paper.publication_date.year }}</span>{% endif %}</div>
+    <h3>{{ item.paper.title }}</h3>
+    <p class="authors">{{ item.authors|join(', ') if item.authors else 'Authors unavailable' }}</p>
+    <p>{{ item.assessment.why_it_matters }}</p>
+    <form class="choice-row" method="post" action="/profiles/{{ profile.slug }}/papers/{{ item.paper.id }}/feedback">
+      {% for status in paper_statuses %}<button name="status" value="{{ status }}">{{ status|replace('_',' ') }}</button>{% endfor %}
+    </form>
+  </article>
+{% else %}<div class="empty"><h3>Queue clear</h3><p>There are no unresolved relevant papers for this profile.</p></div>{% endfor %}
+</div>
+
+<section class="section-head"><h2>Idea seeds</h2><p>Sourced starting points, not finished research projects.</p></section>
+<div class="idea-grid">
+{% for idea in ideas %}
+  <article class="idea-card reveal"><p class="eyebrow">{{ idea.confidence }} confidence</p><h3>{{ idea.title }}</h3><p class="question">{{ idea.research_question }}</p><p>{{ idea.source_summary }}</p><div class="first-test"><span>First test</span>{{ idea.first_test }}</div><form class="choice-row" method="post" action="/profiles/{{ profile.slug }}/ideas/{{ idea.id }}/feedback">{% for status in idea_statuses %}<button name="status" value="{{ status }}">{{ status }}</button>{% endfor %}</form></article>
+{% else %}<div class="empty"><h3>No pending ideas</h3><p>The radar only creates an idea when new relevant findings justify one.</p></div>{% endfor %}
+</div>
+{% endblock %}
+

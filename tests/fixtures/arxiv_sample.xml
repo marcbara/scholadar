@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-trimmed to the fields our normalizer reads; captured 2026-08-20.
+     Not a verbatim API dump. Refresh via a manual @external test run if
+     arXiv changes its Atom feed shape. -->
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/"
+      xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <opensearch:totalResults>2</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <opensearch:itemsPerPage>2</opensearch:itemsPerPage>
+  <entry>
+    <id>http://arxiv.org/abs/2501.01234v2</id>
+    <updated>2025-01-05T00:00:00Z</updated>
+    <published>2025-01-01T00:00:00Z</published>
+    <title>
+      Adaptive Large Neighborhood Search for a Robust Scheduling Problem
+    </title>
+    <summary>
+      We propose an adaptive method for robust scheduling under uncertainty.
+    </summary>
+    <author><name>Jane Researcher</name></author>
+    <author><name>John Coauthor</name></author>
+    <arxiv:doi>10.1000/example.preprint</arxiv:doi>
+    <link href="http://arxiv.org/abs/2501.01234v2" rel="alternate" type="text/html"/>
+    <category term="math.OC" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.DS" scheme="http://arxiv.org/schemas/atom"/>
+    <arxiv:primary_category xmlns:arxiv="http://arxiv.org/schemas/atom" term="math.OC" scheme="http://arxiv.org/schemas/atom"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2502.05678v1</id>
+    <updated>2025-02-10T00:00:00Z</updated>
+    <published>2025-02-10T00:00:00Z</published>
+    <title>A Preprint With No DOI</title>
+    <summary>An early preprint that has not yet been assigned a DOI.</summary>
+    <author><name>Solo Author</name></author>
+    <link href="http://arxiv.org/abs/2502.05678v1" rel="alternate" type="text/html"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+  </entry>
+</feed>

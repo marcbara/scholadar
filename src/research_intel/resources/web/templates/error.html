@@ -1,0 +1,2 @@
+{% extends "base.html" %}
+{% block content %}<section class="narrow reveal"><p class="eyebrow">Workspace check</p><h1>{{ title }}</h1><div class="error-box">{{ error }}</div><p><a class="button" href="/setup">Open setup</a></p><p>Or run <code>scholadar --workspace "{{ workspace.root }}" doctor</code> for the complete diagnosis.</p></section>{% endblock %}
